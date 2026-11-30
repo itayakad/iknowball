@@ -1,0 +1,22 @@
+name: Weekly roster refresh
+on:
+  schedule: [{ cron: "0 9 * * 1" }]  # Mondays 09:00 UTC
+  workflow_dispatch:
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: python3 scripts/build_players.py --refresh
+      - run: npm test
+      - name: Commit if changed
+        run: |
+          git config user.name "athletele-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add web/data
+          git diff --cached --quiet || git commit -m "Weekly roster refresh $(date -u +%F)" && git push

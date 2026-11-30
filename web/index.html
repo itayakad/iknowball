@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Athletele — guess the athlete</title>
+  <meta name="description" content="A daily guessing game across the NFL, NBA, MLB and NHL.">
+  <meta name="theme-color" content="#121417">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <button class="icon" id="helpBtn" aria-label="How to play">?</button>
+    <h1>Athletele</h1>
+    <button class="icon" id="statsBtn" aria-label="Statistics">▥</button>
+  </header>
+
+  <nav class="modes" role="tablist" aria-label="Difficulty">
+    <button role="tab" data-mode="easy">Easy</button>
+    <button role="tab" data-mode="normal">Normal</button>
+    <button role="tab" data-mode="hard">Hard</button>
+  </nav>
+  <p class="mode-desc" id="modeDesc"></p>
+
+  <main>
+    <div class="search" id="searchWrap">
+      <input id="guess" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="Type a player name…" aria-label="Guess a player" aria-autocomplete="list" aria-controls="suggestions">
+      <ul id="suggestions" role="listbox"></ul>
+    </div>
+    <p class="counter" id="counter"></p>
+    <div class="result" id="result" hidden></div>
+
+    <div class="board-wrap">
+      <div class="board" id="board">
+        <div class="row head">
+          <div>Player</div><div>League</div><div>#</div><div>Ht</div><div>Wt</div><div>Age</div><div>Draft</div><div>College</div><div>State</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="helpDlg">
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <h2>How to play</h2>
+    <p>Guess today's mystery athlete. Each mode has its own daily answer, the same for everyone; it resets at midnight ET.</p>
+    <ul class="legend">
+      <li><span class="tile green">✓</span> exact match</li>
+      <li><span class="tile yellow">~</span> close (see below)</li>
+      <li><span class="tile gray">✗</span> not close</li>
+      <li><span class="tile gray">↑</span> the answer is higher</li>
+    </ul>
+    <table class="rules">
+      <tr><th>League</th><td>Exact only</td></tr>
+      <tr><th>Jersey #</th><td>Yellow within ±2</td></tr>
+      <tr><th>Height</th><td>Yellow within 2″ (NBA 3″)</td></tr>
+      <tr><th>Weight</th><td>Yellow within 10–20 lb, depending on the answer's league</td></tr>
+      <tr><th>Age</th><td>Yellow within ±2 years</td></tr>
+      <tr><th>Draft</th><td>Year drafted; yellow within ±2; or Undrafted</td></tr>
+      <tr><th>College</th><td>Yellow if same conference; also None / Intl / Juniors</td></tr>
+      <tr><th>State</th><td>Team's state or province; yellow if it borders (incl. US–Canada)</td></tr>
+    </table>
+    <p><b>Easy</b>: NBA + NFL stars (All-Star / Pro Bowl). <b>Normal</b>: stars from all four leagues. <b>Hard</b>: every active player, 10 guesses.</p>
+    <p class="fine">No position clue, on purpose.</p>
+  </dialog>
+
+  <dialog id="statsDlg">
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <h2 id="statsTitle">Statistics</h2>
+    <div class="stat-row" id="statNums"></div>
+    <h3>Guess distribution</h3>
+    <div id="dist"></div>
+    <div class="share-row" id="shareRow" hidden>
+      <div id="countdown"></div>
+      <button id="shareBtn" class="primary">Share</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
