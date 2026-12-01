@@ -121,12 +121,19 @@ export function compare(g, a, adjacency) {
   return out;
 }
 
+// --- hints ---
+// A hint reveals the answer's value for one column nobody has gotten green yet.
+export function hintCandidates(guessRows, hinted = []) {
+  const keys = guessRows.length ? guessRows[0].map((c) => c.key) : ["league", "jersey", "height", "age", "draft", "pick", "college", "state"];
+  return keys.filter((k) => !hinted.includes(k) && !guessRows.some((r) => r.find((c) => c.key === k)?.status === "green"));
+}
+
 // --- sharing ---
 const EMOJI = { green: "🟩", yellow: "🟨", gray: "⬛" };
 
-export function shareText(mode, key, rows, won) {
+export function shareText(mode, key, rows, won, hints = 0) {
   const m = MODES[mode];
-  const head = `IKnowBall ${m.label} #${dayNumber(key)} ${won ? rows.length : "X"}/${m.guesses}`;
+  const head = `IKnowBall ${m.label} #${dayNumber(key)} ${won ? rows.length : "X"}/${m.guesses}${hints ? ` 💡${hints}` : ""}`;
   return [head, ...rows.map((r) => r.map((c) => EMOJI[c.status]).join(""))].join("\n");
 }
 

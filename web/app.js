@@ -1,4 +1,4 @@
-import { MODES, todayKey, dayNumber, pool, answerPool, dailyAnswer, compare, shareText, search } from "./game.js";
+import { MODES, todayKey, dayNumber, pool, answerPool, dailyAnswer, compare, shareText, search, hintCandidates } from "./game.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -32,6 +32,7 @@ function setMode(m) {
   document.querySelectorAll(".modes button").forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === m));
   const saved = store.get(gameKey(), null);
   state = saved && saved.day === key ? saved : { day: key, guesses: [], done: false, won: false };
+  state.hints ??= [];
   state.guesses = state.guesses.filter((id) => byId.has(id)); // survive data refreshes
   renderBoard();
 }
@@ -44,7 +45,7 @@ function startInfinite() {
   const prev = infinite?.answer;
   const candidates = answerPool(players, mode, excluded).filter((p) => p.id !== daily && p.id !== prev);
   const pick = candidates[Math.floor(Math.random() * candidates.length)];
-  infinite = { answer: pick.id, guesses: [], done: false, won: false };
+  infinite = { answer: pick.id, guesses: [], done: false, won: false, hints: [] };
   renderBoard();
   $("guess").focus();
 }
@@ -56,8 +57,56 @@ function renderBoard() {
   const board = $("board");
   board.querySelectorAll(".row:not(.head)").forEach((r) => r.remove());
   const a = answer();
+  renderHintRow();
   [...game().guesses].reverse().forEach((id, i) => board.appendChild(row(byId.get(id), a, false)));
   updateStatus();
+}
+
+// ---------- hints ----------
+const guessRows = () => { const a = answer(); return game().guesses.map((id) => compare(byId.get(id), a, adjacency)); };
+
+// Pinned row under the header: revealed columns show the answer's value, the rest show "?".
+function renderHintRow() {
+  const board = $("board");
+  board.querySelector(".hintrow")?.remove();
+  const g = game();
+  if (!g.hints.length) return;
+  const a = answer();
+  const r = document.createElement("div");
+  r.className = "row hintrow";
+  r.innerHTML = `<div class="name"><b>💡 Hints</b><small>${g.hints.length} used</small></div>`;
+  compare(a, a, adjacency).forEach((c) => {
+    const t = document.createElement("div");
+    const shown = g.hints.includes(c.key);
+    t.className = `tile hint${shown ? "" : " empty"}`;
+    t.innerHTML = `<span class="v"></span>${shown && c.sub ? "<small></small>" : ""}`;
+    t.querySelector(".v").textContent = shown ? c.value : "?";
+    if (shown && c.sub) t.querySelector("small").textContent = c.sub;
+    if (shown && c.full && c.full !== c.value) t.title = c.full;
+    t.setAttribute("aria-label", shown ? `Hint — ${c.label}: ${c.full || c.value}` : `${c.label}: no hint`);
+    r.appendChild(t);
+  });
+  board.querySelector(".head").after(r);
+}
+
+function useHint() {
+  if (!players) return;
+  const g = game();
+  if (g.done) return;
+  const options = hintCandidates(guessRows(), g.hints);
+  if (!options.length) return;
+  g.hints.push(options[Math.floor(Math.random() * options.length)]);
+  if (!infinite) store.set(gameKey(), state);
+  renderHintRow();
+  updateStatus();
+}
+
+function updateHintBtn() {
+  const g = game(), b = $("hintBtn");
+  const left = g.done ? 0 : hintCandidates(guessRows(), g.hints).length;
+  b.disabled = !left;
+  b.textContent = g.hints.length ? `💡 Hint (${g.hints.length} used)` : "💡 Hint";
+  b.title = left ? "Reveal one column you haven't solved yet" : "No columns left to reveal";
 }
 
 function row(g, a, animate) {
@@ -90,6 +139,7 @@ function updateStatus() {
   const input = $("guess");
   input.disabled = g.done;
   renderBubbles();
+  updateHintBtn();
   $("infBar").hidden = !infinite;
   const res = $("result");
   if (g.done) {
@@ -146,7 +196,7 @@ function submit(p) {
   if (g.done || g.guesses.includes(p.id)) return;
   const a = answer();
   g.guesses.push(p.id);
-  $("board").querySelector(".head").after(row(p, a, true));
+  ($("board").querySelector(".hintrow") || $("board").querySelector(".head")).after(row(p, a, true));
   const max = MODES[mode].guesses;
   const over = p.id === a.id || g.guesses.length >= max;
   if (infinite) { if (over) { g.done = true; g.won = p.id === a.id; } }
@@ -163,6 +213,7 @@ function finish(won) {
   const s = store.get(statsKey(), { played: 0, wins: 0, streak: 0, best: 0, dist: {}, last: null });
   if (s.last !== key) {
     s.played++; s.last = key;
+    s.hints = (s.hints || 0) + state.hints.length;
     if (won) {
       s.wins++; s.dist[state.guesses.length] = (s.dist[state.guesses.length] || 0) + 1;
       s.streak = s.lastWin && dayNumber(key) - dayNumber(s.lastWin) === 1 ? s.streak + 1 : 1;
@@ -221,7 +272,7 @@ function showStats() {
   const s = store.get(statsKey(), { played: 0, wins: 0, streak: 0, best: 0, dist: {} });
   $("statsTitle").textContent = `${MODES[mode].label} statistics`;
   const pct = s.played ? Math.round((100 * s.wins) / s.played) : 0;
-  $("statNums").innerHTML = [[s.played, "Played"], [pct, "Win %"], [s.streak, "Streak"], [s.best, "Best"]]
+  $("statNums").innerHTML = [[s.played, "Played"], [pct, "Win %"], [s.streak, "Streak"], [s.best, "Best"], [s.hints || 0, "Hints used"]]
     .map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join("");
   const max = MODES[mode].guesses;
   const top = Math.max(1, ...Object.values(s.dist));
@@ -248,7 +299,7 @@ function countdown() {
 async function share() {
   const a = dailyAnswer(players, mode, key, excluded); // share is always the daily result
   const rows = state.guesses.map((id) => compare(byId.get(id), a, adjacency));
-  const text = shareText(mode, key, rows, state.won) + `\n${location.origin}${location.pathname}`;
+  const text = shareText(mode, key, rows, state.won, state.hints.length) + `\n${location.origin}${location.pathname}`;
   try {
     if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ text });
     else { await navigator.clipboard.writeText(text); toast("Copied to clipboard"); }
@@ -264,6 +315,7 @@ document.querySelectorAll(".modes button").forEach((b) => (b.onclick = () => { c
 $("helpBtn").onclick = () => $("helpDlg").showModal();
 $("statsBtn").onclick = showStats;
 $("shareBtn").onclick = share;
+$("hintBtn").onclick = useHint;
 $("infExit").onclick = backToDaily;
 document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
 countdown(); setInterval(countdown, 30000);

@@ -20,7 +20,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .modes { display: flex; gap: 4px; margin: 14px auto 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; max-width: 340px; }
 .modes button { flex: 1; border: 0; background: none; padding: 7px 0; border-radius: 999px; font-weight: 600; color: var(--muted); }
 .modes button[aria-selected="true"] { background: var(--accent); color: var(--bg); }
-.bubbles { display: flex; justify-content: center; gap: 6px; margin: 10px 0 14px; }
+.meta { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px 0 14px; flex-wrap: wrap; }
+.bubbles { display: flex; justify-content: center; gap: 6px; }
+.hint-btn { padding: 5px 12px; font-size: .85rem; }
+.hint-btn:disabled { opacity: .4; cursor: default; }
 .bubble { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--gray); transition: background .25s, border-color .25s; }
 .bubble.used { background: var(--gray); }
 .bubble.win { background: var(--green); border-color: var(--green); }
@@ -87,7 +90,7 @@ dialog h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em;
 .rules th { text-align: left; padding: 4px 8px 4px 0; white-space: nowrap; vertical-align: top; }
 .rules td { padding: 4px 0; color: var(--muted); }
 .fine { color: var(--muted); font-size: .82rem; }
-.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
+.stat-row { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; }
 .stat-row b { display: block; font-size: 1.7rem; }
 .stat-row span { font-size: .72rem; color: var(--muted); }
 .bar { display: flex; align-items: center; gap: 6px; margin: 3px 0; font-size: .82rem; }
@@ -132,3 +135,6 @@ dialog h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em;
 @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .headshot { animation: none; } }
 @media (min-width: 900px) { .headshot { width: 140px; height: 140px; } }
+.tile.hint { background: #3b5bdb; animation: pop .3s ease both; }
+.tile.hint.empty { background: none; border: 1px dashed var(--line); color: var(--muted); animation: none; font-weight: 500; }
+.hintrow .name b { font-size: .85rem; }

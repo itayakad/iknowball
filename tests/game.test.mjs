@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MODES, pool, answerPool, dailyAnswer, compare, shareText, search, dayNumber, todayKey } from "../web/game.js";
+import { MODES, pool, answerPool, dailyAnswer, compare, shareText, search, dayNumber, todayKey, hintCandidates } from "../web/game.js";
 
 const { players } = JSON.parse(readFileSync(new URL("../web/data/players.json", import.meta.url)));
 const adj = JSON.parse(readFileSync(new URL("../web/data/adjacency.json", import.meta.url)));
@@ -90,4 +90,13 @@ test("search is accent-insensitive and ranks prefix matches", () => {
 test("day numbers", () => {
   assert.equal(dayNumber("2026-11-30"), 1);
   assert.match(todayKey(), /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test("hints only offer columns that aren't green yet", () => {
+  assert.equal(hintCandidates([]).length, 8);
+  const rows = [compare({ ...base, state: "TX", jersey: 1 }, base, adj)];
+  const c = hintCandidates(rows);
+  assert.deepEqual(c.sort(), ["jersey", "state"]);
+  assert.deepEqual(hintCandidates(rows, ["state"]), ["jersey"]);
+  assert.match(shareText("easy", "2026-11-30", rows, false, 2).split("\n")[0], /X\/6 💡2$/);
 });
