@@ -138,7 +138,7 @@ def load_allstars(league):
     return {norm_name(n): n for n in names}
 
 
-def player(league, pid, name, team, jersey, height, weight, birth, draft, college_raw, no_college, allstar=False, pick=None):
+def player(league, pid, name, team, jersey, height, weight, birth, draft, college_raw, no_college, allstar=False, pick=None, img=None):
     state = TEAMS[league].get(team)
     if state is None:
         raise KeyError(f"no state for {league}:{team}")
@@ -156,7 +156,7 @@ def player(league, pid, name, team, jersey, height, weight, birth, draft, colleg
         "weight": int(round(float(weight))) if weight else None,
         "birth": birth[:10] if birth else None, "age": age_on(birth),
         "draft": years_since(draft), "pick": int(pick) if draft not in (None, "", "NA") and pick not in (None, "", "NA") else None, "college": college, "collegeAbbr": college_abbr(college), "conf": conf,
-        "state": state, "allStar": allstar,
+        "state": state, "allStar": allstar, "img": img or None,
     }
 
 
@@ -181,7 +181,9 @@ def nfl(season):
                           r["weight"] or None, r["birth_date"] or None,
                           r["entry_year"] if drafted else None,
                           r["college"] if r["college"] not in ("", "NA", "None", "No College") else None,
-                          "None", pick=r["draft_number"] if drafted else None))
+                          "None", pick=r["draft_number"] if drafted else None,
+                          img=r["headshot_url"].replace("f_auto,q_auto", "f_auto,q_auto,w_300,c_fill,g_face")
+                          if r["headshot_url"] not in ("", "NA") else None))
     return out
 
 
@@ -202,7 +204,7 @@ def nba():
         out.append(player("NBA", a["id"], a["fullName"], abbr, a.get("jersey"), a.get("height"),
                           a.get("weight"), a.get("dateOfBirth"), d and d.get("year"),
                           (a.get("college") or {}).get("name"), "Intl" if intl else "None",
-                          pick=d and d.get("selection")))
+                          pick=d and d.get("selection"), img=(a.get("headshot") or {}).get("href")))
     return out
 
 
@@ -237,7 +239,8 @@ def mlb():
         pick = signed[-1].get("pickNumber") if signed else None
         out.append(player("MLB", pid, p["fullName"], teams[tid], p.get("primaryNumber"), h, p.get("weight"),
                           p.get("birthDate"), p.get("draftYear"), cols[-1]["name"] if cols else None,
-                          "Intl" if intl else "None", allstar, pick))
+                          "Intl" if intl else "None", allstar, pick,
+                          f"https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/{pid}/headshot/67/current"))
     return out
 
 
@@ -266,7 +269,7 @@ def nhl():
         d = land.get("draftDetails")
         out.append(player("NHL", p["id"], name, abbr, p.get("sweaterNumber"), p.get("heightInInches"),
                           p.get("weightInPounds"), p.get("birthDate"), d and d.get("year"), college, no_col,
-                          pick=d and d.get("overallPick")))
+                          pick=d and d.get("overallPick"), img=p.get("headshot")))
     return out
 
 

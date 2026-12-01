@@ -125,3 +125,10 @@ dialog h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em;
   .tile small { font-size: clamp(.7rem, .8vw, .85rem); }
   .tile .arrow { font-size: 1rem; }
 }
+.headshot { width: 112px; height: 112px; object-fit: cover; object-position: top; border-radius: 50%;
+  background: var(--line); border: 3px solid var(--gray); animation: pop .35s ease both; }
+.result.win .headshot { border-color: var(--green); }
+.headshot[hidden] { display: none; }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .headshot { animation: none; } }
+@media (min-width: 900px) { .headshot { width: 140px; height: 140px; } }

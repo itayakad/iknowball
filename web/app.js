@@ -96,7 +96,15 @@ function updateStatus() {
     const a = answer();
     res.hidden = false;
     res.className = `result ${g.won ? "win" : "loss"}`;
-    res.innerHTML = `<div class="msg"><span></span> <b></b> <small></small></div><div class="actions"></div>`;
+    res.innerHTML = `<img class="headshot" alt="" hidden><div class="msg"><span></span> <b></b> <small></small></div><div class="actions"></div>`;
+    const img = res.querySelector(".headshot");
+    if (a.img) {
+      img.onload = () => { img.hidden = false; };
+      img.onerror = () => img.remove(); // missing photo: just show the text
+      img.alt = a.name;
+      img.referrerPolicy = "no-referrer";
+      img.src = a.img;
+    } else img.remove();
     res.querySelector("span").textContent = g.won ? `Got it in ${g.guesses.length}!` : "The answer was";
     res.querySelector("b").textContent = a.name;
     res.querySelector("small").textContent = `${a.league} · ${a.team}`;
