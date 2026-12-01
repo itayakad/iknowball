@@ -138,3 +138,4 @@ dialog h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em;
 .tile.hint { background: #3b5bdb; animation: pop .3s ease both; }
 .tile.hint.empty { background: none; border: 1px dashed var(--line); color: var(--muted); animation: none; font-weight: 500; }
 .hintrow .name b { font-size: .85rem; }
+.modes-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 4px; font-size: .92rem; }
