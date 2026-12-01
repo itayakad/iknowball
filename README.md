@@ -1,4 +1,4 @@
-# Athletele
+# IKnowBall
 
 A daily Wordle-style game: guess the mystery athlete from the NFL, NBA, MLB, or NHL
 using 8 clues shared across all four leagues.
@@ -19,7 +19,7 @@ npm run data   # fetch rosters → web/data/players.json (+ collision check), ca
 npm test       # game-logic tests
 npm run dev    # http://localhost:8000
 ```
-`web/` is a static site with no build step; deploy it anywhere.
+`web/` is a static site with no build step. It deploys to GitHub Pages (https://itayakad.github.io/iknowball/) on every push to `main` and after each weekly data refresh.
 
 ## Data notes
 - **NBA comes from ESPN's public API**, not stats.nba.com / nba_api, which doesn't respond to non-browser clients.

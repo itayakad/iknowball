@@ -1,7 +1,7 @@
-# Athletele — Pitch & Build Prompt
+# IKnowBall — Pitch & Build Prompt
 
 ## Pitch
-Athletele is a daily Wordle-style game where you guess a mystery
+IKnowBall is a daily Wordle-style game where you guess a mystery
 athlete from the NFL, NBA, MLB, or NHL. Each guess shows how close
 you are across 8 clues that work in all four sports. Fans have to
 reason across leagues instead of memorizing one roster. Three modes
@@ -10,12 +10,12 @@ Normal (stars from all four leagues), and Hard (every active
 player).
 
 Existing games (Poeltl, Weddle, WARdle) each cover one league.
-Multi-league games use different clues per sport. Athletele uses
+Multi-league games use different clues per sport. IKnowBall uses
 one shared clue set across all four leagues, plus a geography clue
 (team state, with yellow for neighboring states).
 
 ## Build Prompt
-Build a web app called Athletele: a daily player-guessing game.
+Build a web app called IKnowBall: a daily player-guessing game.
 
 ### Modes
 | Mode   | Leagues             | Pool                              | Approx. size | Guesses |

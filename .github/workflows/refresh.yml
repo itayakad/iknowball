@@ -16,7 +16,7 @@ jobs:
       - run: npm test
       - name: Commit if changed
         run: |
-          git config user.name "athletele-bot"
+          git config user.name "iknowball-bot"
           git config user.email "actions@users.noreply.github.com"
           git add web/data
           git diff --cached --quiet || git commit -m "Weekly roster refresh $(date -u +%F)" && git push

@@ -126,7 +126,7 @@ const EMOJI = { green: "🟩", yellow: "🟨", gray: "⬛" };
 
 export function shareText(mode, key, rows, won) {
   const m = MODES[mode];
-  const head = `Athletele ${m.label} #${dayNumber(key)} ${won ? rows.length : "X"}/${m.guesses}`;
+  const head = `IKnowBall ${m.label} #${dayNumber(key)} ${won ? rows.length : "X"}/${m.guesses}`;
   return [head, ...rows.map((r) => r.map((c) => EMOJI[c.status]).join(""))].join("\n");
 }
 

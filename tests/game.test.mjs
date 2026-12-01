@@ -77,7 +77,7 @@ test("compare: undrafted, conference, neighbors incl. Canada", () => {
 test("share text labels the mode", () => {
   const rows = [compare({ ...base, state: "TX" }, base, adj), compare(base, base, adj)];
   const t = shareText("hard", "2026-12-01", rows, true);
-  assert.match(t.split("\n")[0], /^Athletele Hard #2 2\/10$/);
+  assert.match(t.split("\n")[0], /^IKnowBall Hard #2 2\/10$/);
   assert.equal(t.split("\n")[2], "🟩".repeat(8));
 });
 

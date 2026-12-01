@@ -7,7 +7,7 @@ const store = {
 };
 
 let players, adjacency, excluded, byId;
-let mode = store.get("athletele:mode", "normal");
+let mode = store.get("iknowball:mode", "normal");
 let key = todayKey();
 let state; // { guesses: [ids], done, won }
 // Infinite mode: unlimited random puzzles after the daily one. Lives in memory only; no stats.
@@ -20,15 +20,15 @@ async function load() {
   players = p.players; adjacency = a; excluded = c.hardExcluded || [];
   byId = new Map(players.map((x) => [x.id, x]));
   setMode(mode);
-  if (!store.get("athletele:seenHelp", false)) { $("helpDlg").showModal(); store.set("athletele:seenHelp", true); }
+  if (!store.get("iknowball:seenHelp", false)) { $("helpDlg").showModal(); store.set("iknowball:seenHelp", true); }
 }
 
-const gameKey = () => `athletele:game:${mode}`;
-const statsKey = () => `athletele:stats:${mode}`;
+const gameKey = () => `iknowball:game:${mode}`;
+const statsKey = () => `iknowball:stats:${mode}`;
 
 function setMode(m) {
   infinite = null;
-  mode = m; store.set("athletele:mode", m);
+  mode = m; store.set("iknowball:mode", m);
   document.querySelectorAll(".modes button").forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === m));
   const saved = store.get(gameKey(), null);
   state = saved && saved.day === key ? saved : { day: key, guesses: [], done: false, won: false };

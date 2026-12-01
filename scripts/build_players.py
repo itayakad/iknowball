@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 RAW = os.path.join(DATA, "raw")
 OUT = os.path.join(ROOT, "web", "data", "players.json")
-UA = "Mozilla/5.0 (compatible; athletele-data/1.0)"
+UA = "Mozilla/5.0 (compatible; iknowball-data/1.0)"
 MAX_AGE_H = 20
 TODAY = dt.date.today()
 
