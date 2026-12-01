@@ -10,7 +10,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text);
   font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-body { max-width: 820px; margin: 0 auto; padding: 0 12px calc(24px + env(safe-area-inset-bottom)); }
+body { max-width: 1280px; margin: 0 auto; padding: 0 clamp(12px, 3vw, 40px) calc(24px + env(safe-area-inset-bottom)); }
 button { font: inherit; color: inherit; cursor: pointer; }
 
 .top { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -106,3 +106,22 @@ dialog h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em;
 .inf-bar { text-align: center; color: var(--muted); font-size: .82rem; margin: -8px 0 14px; }
 .inf-bar[hidden] { display: none; }
 .link { border: 0; background: none; padding: 0; color: var(--text); text-decoration: underline; font-size: inherit; }
+
+/* desktop: let the board fill the width and scale tiles up with it */
+@media (min-width: 900px) {
+  .top { padding: 16px 0; }
+  .top h1 { font-size: 1.9rem; }
+  .modes { max-width: 420px; }
+  .modes button { padding: 9px 0; font-size: 1.05rem; }
+  .search, .result { max-width: 640px; }
+  #guess { padding: 15px 18px; font-size: 18px; }
+  .bubble { width: 14px; height: 14px; }
+  .row { grid-template-columns: minmax(180px, 1.5fr) repeat(8, minmax(0, 1fr)); gap: 8px; }
+  .board { gap: 8px; }
+  .row.head div { font-size: .8rem; }
+  .name b { font-size: clamp(1rem, 1.1vw, 1.2rem); }
+  .name small { font-size: .85rem; }
+  .tile { min-height: clamp(64px, 5.5vw, 84px); font-size: clamp(1rem, 1.25vw, 1.35rem); border-radius: 8px; }
+  .tile small { font-size: clamp(.7rem, .8vw, .85rem); }
+  .tile .arrow { font-size: 1rem; }
+}
