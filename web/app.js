@@ -1,4 +1,4 @@
-import { MODES, todayKey, dayNumber, pool, dailyAnswer, compare, shareText, search } from "./game.js";
+import { MODES, todayKey, dayNumber, pool, answerPool, dailyAnswer, compare, shareText, search } from "./game.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -10,13 +10,9 @@ let players, adjacency, excluded, byId;
 let mode = store.get("athletele:mode", "normal");
 let key = todayKey();
 let state; // { guesses: [ids], done, won }
+// Infinite mode: unlimited random puzzles after the daily one. Lives in memory only; no stats.
+let infinite = null; // { answer: id, guesses, done, won } or null
 let active = -1; // highlighted suggestion
-
-const DESC = {
-  easy: "NBA + NFL stars · 8 guesses",
-  normal: "Stars from all four leagues · 8 guesses",
-  hard: "Every active player · 10 guesses",
-};
 
 async function load() {
   const [p, a, c] = await Promise.all(
@@ -31,23 +27,36 @@ const gameKey = () => `athletele:game:${mode}`;
 const statsKey = () => `athletele:stats:${mode}`;
 
 function setMode(m) {
+  infinite = null;
   mode = m; store.set("athletele:mode", m);
   document.querySelectorAll(".modes button").forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === m));
-  $("modeDesc").textContent = DESC[m];
   const saved = store.get(gameKey(), null);
   state = saved && saved.day === key ? saved : { day: key, guesses: [], done: false, won: false };
   state.guesses = state.guesses.filter((id) => byId.has(id)); // survive data refreshes
   renderBoard();
 }
 
-function answer() { return dailyAnswer(players, mode, key, excluded); }
+const game = () => infinite || state;
+function answer() { return infinite ? byId.get(infinite.answer) : dailyAnswer(players, mode, key, excluded); }
+
+function startInfinite() {
+  const daily = dailyAnswer(players, mode, key, excluded).id;
+  const prev = infinite?.answer;
+  const candidates = answerPool(players, mode, excluded).filter((p) => p.id !== daily && p.id !== prev);
+  const pick = candidates[Math.floor(Math.random() * candidates.length)];
+  infinite = { answer: pick.id, guesses: [], done: false, won: false };
+  renderBoard();
+  $("guess").focus();
+}
+
+function backToDaily() { infinite = null; renderBoard(); }
 
 // ---------- board ----------
 function renderBoard() {
   const board = $("board");
   board.querySelectorAll(".row:not(.head)").forEach((r) => r.remove());
   const a = answer();
-  [...state.guesses].reverse().forEach((id, i) => board.appendChild(row(byId.get(id), a, false)));
+  [...game().guesses].reverse().forEach((id, i) => board.appendChild(row(byId.get(id), a, false)));
   updateStatus();
 }
 
@@ -69,44 +78,74 @@ function row(g, a, animate) {
     t.innerHTML = `<span class="v"></span>${arrow ? `<span class="arrow">${arrow}</span>` : ""}${c.sub ? `<small></small>` : ""}`;
     t.querySelector(".v").textContent = c.value;
     if (c.sub) t.querySelector("small").textContent = c.sub;
-    t.setAttribute("aria-label", `${c.label}: ${c.value}${c.sub ? " (" + c.sub + ")" : ""}, ${c.status}${arrow ? ", answer is " + (c.arrow === "up" ? "higher" : "lower") : ""}`);
+    if (c.full && c.full !== c.value) t.title = c.full;
+    t.setAttribute("aria-label", `${c.label}: ${c.full || c.value}${c.sub ? " (" + c.sub + ")" : ""}, ${c.status}${arrow ? ", answer is " + (c.arrow === "up" ? "higher" : "lower") : ""}`);
     r.appendChild(t);
   });
   return r;
 }
 
 function updateStatus() {
-  const max = MODES[mode].guesses;
+  const g = game();
   const input = $("guess");
-  input.disabled = state.done;
-  $("counter").textContent = state.done ? "" : `Guess ${state.guesses.length + 1} of ${max}`;
+  input.disabled = g.done;
+  renderBubbles();
+  $("infBar").hidden = !infinite;
   const res = $("result");
-  if (state.done) {
+  if (g.done) {
     const a = answer();
     res.hidden = false;
-    res.className = `result ${state.won ? "win" : "loss"}`;
-    res.innerHTML = `<div><span></span> <b></b> <small></small></div><button class="primary" id="resShare">Share</button>`;
-    res.querySelector("span").textContent = state.won ? `Got it in ${state.guesses.length}!` : "The answer was";
+    res.className = `result ${g.won ? "win" : "loss"}`;
+    res.innerHTML = `<div class="msg"><span></span> <b></b> <small></small></div><div class="actions"></div>`;
+    res.querySelector("span").textContent = g.won ? `Got it in ${g.guesses.length}!` : "The answer was";
     res.querySelector("b").textContent = a.name;
     res.querySelector("small").textContent = `${a.league} · ${a.team}`;
-    $("resShare").onclick = share;
-    input.placeholder = `Come back tomorrow for #${dayNumber(key) + 1}`;
+    const actions = res.querySelector(".actions");
+    const btn = (label, cls, fn) => {
+      const b = document.createElement("button"); b.className = cls; b.textContent = label; b.onclick = fn; actions.appendChild(b);
+    };
+    if (infinite) {
+      btn("Next player ∞", "primary", startInfinite);
+      btn("Back to daily", "ghost", backToDaily);
+      input.placeholder = "Nice — go again?";
+    } else {
+      btn("Share", "ghost", share);
+      btn("Play Infinite ∞", "primary", startInfinite);
+      input.placeholder = `Come back tomorrow for #${dayNumber(key) + 1}`;
+    }
   } else {
     res.hidden = true;
     input.placeholder = "Type a player name…";
   }
 }
 
+// One bubble per allowed guess: filled as guesses are used, green on the winning guess.
+function renderBubbles() {
+  const g = game(), max = MODES[mode].guesses, used = g.guesses.length;
+  const wrap = $("bubbles");
+  wrap.innerHTML = "";
+  for (let i = 0; i < max; i++) {
+    const b = document.createElement("span");
+    b.className = "bubble" + (i < used ? (g.won && i === used - 1 ? " win" : " used") : "");
+    wrap.appendChild(b);
+  }
+  wrap.setAttribute("aria-label", `${used} of ${max} guesses used`);
+}
+
 // ---------- guessing ----------
 function submit(p) {
-  if (state.done || state.guesses.includes(p.id)) return;
+  const g = game();
+  if (g.done || g.guesses.includes(p.id)) return;
   const a = answer();
-  state.guesses.push(p.id);
+  g.guesses.push(p.id);
   $("board").querySelector(".head").after(row(p, a, true));
   const max = MODES[mode].guesses;
-  if (p.id === a.id) finish(true);
-  else if (state.guesses.length >= max) finish(false);
-  store.set(gameKey(), state);
+  const over = p.id === a.id || g.guesses.length >= max;
+  if (infinite) { if (over) { g.done = true; g.won = p.id === a.id; } }
+  else {
+    if (over) finish(p.id === a.id);
+    store.set(gameKey(), state);
+  }
   $("guess").value = ""; closeSuggest();
   updateStatus();
 }
@@ -131,7 +170,7 @@ function finish(won) {
 function suggest() {
   const q = $("guess").value;
   const list = $("suggestions");
-  const results = search(pool(players, mode), q, new Set(state.guesses));
+  const results = search(pool(players, mode), q, new Set(game().guesses));
   list.innerHTML = "";
   active = results.length ? 0 : -1;
   results.forEach((p, i) => {
@@ -190,17 +229,16 @@ function showStats() {
 }
 
 function countdown() {
-  // time until midnight ET
+  // time until the player's local midnight
   const now = new Date();
-  const et = new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" }));
-  const ms = 864e5 - (et.getHours() * 3600 + et.getMinutes() * 60 + et.getSeconds()) * 1000;
+  const ms = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now;
   const h = Math.floor(ms / 36e5), m = Math.floor((ms % 36e5) / 6e4);
   $("countdown").textContent = `Next puzzle in ${h}h ${m}m`;
-  if (todayKey() !== key) { key = todayKey(); setMode(mode); } // rolled over while open
+  if (players && todayKey() !== key) { key = todayKey(); if (!infinite) setMode(mode); } // rolled over while open
 }
 
 async function share() {
-  const a = answer();
+  const a = dailyAnswer(players, mode, key, excluded); // share is always the daily result
   const rows = state.guesses.map((id) => compare(byId.get(id), a, adjacency));
   const text = shareText(mode, key, rows, state.won) + `\n${location.origin}${location.pathname}`;
   try {
@@ -218,7 +256,10 @@ document.querySelectorAll(".modes button").forEach((b) => (b.onclick = () => { c
 $("helpBtn").onclick = () => $("helpDlg").showModal();
 $("statsBtn").onclick = showStats;
 $("shareBtn").onclick = share;
+$("infExit").onclick = backToDaily;
 document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
 countdown(); setInterval(countdown, 30000);
+// Catch rollovers that happen while the tab is in the background or the device slept.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && players) countdown(); });
 
 load().catch((e) => { document.querySelector("main").textContent = "Couldn't load player data."; console.error(e); });

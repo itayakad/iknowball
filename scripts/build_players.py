@@ -114,13 +114,31 @@ def college_info(raw, league):
     return display, conf
 
 
+ABBR = {k: v for k, v in json.load(open(os.path.join(DATA, "college_abbrevs.json"))).items() if not k.startswith("_")}
+
+
+def college_abbr(name):
+    """Short label for a tile. Hand-made list first, then: short names as-is, 'X State' -> 'X St',
+    otherwise initials (e.g. 'Lenoir Rhyne' -> 'LR')."""
+    if name in ABBR:
+        return ABBR[name]
+    if name in ("None", "Intl", "Juniors"):
+        return name
+    words = re.sub(r"\(.*?\)|\b(University|Univ\.?|College|of|Of|the|JC|CC)\b", " ", name).replace("-", " ").split()
+    if len(words) == 2 and words[1] == "State" and len(words[0]) <= 5:
+        return f"{words[0].upper()} ST"
+    if len(words) == 1:
+        return words[0].upper()[:7]
+    return "".join(w if w.isupper() else w[0] for w in words if w[0].isalnum()).upper()[:6]
+
+
 def load_allstars(league):
     path = os.path.join(DATA, "allstars", f"{league.lower()}.txt")
     names = [l.strip() for l in open(path) if l.strip() and not l.startswith("#")]
     return {norm_name(n): n for n in names}
 
 
-def player(league, pid, name, team, jersey, height, weight, birth, draft, college_raw, no_college, allstar=False):
+def player(league, pid, name, team, jersey, height, weight, birth, draft, college_raw, no_college, allstar=False, pick=None):
     state = TEAMS[league].get(team)
     if state is None:
         raise KeyError(f"no state for {league}:{team}")
@@ -137,7 +155,7 @@ def player(league, pid, name, team, jersey, height, weight, birth, draft, colleg
         "jersey": jersey, "height": int(round(float(height))) if height else None,
         "weight": int(round(float(weight))) if weight else None,
         "birth": birth[:10] if birth else None, "age": age_on(birth),
-        "draft": years_since(draft), "college": college, "conf": conf,
+        "draft": years_since(draft), "pick": int(pick) if draft not in (None, "", "NA") and pick not in (None, "", "NA") else None, "college": college, "collegeAbbr": college_abbr(college), "conf": conf,
         "state": state, "allStar": allstar,
     }
 
@@ -163,7 +181,7 @@ def nfl(season):
                           r["weight"] or None, r["birth_date"] or None,
                           r["entry_year"] if drafted else None,
                           r["college"] if r["college"] not in ("", "NA", "None", "No College") else None,
-                          "None"))
+                          "None", pick=r["draft_number"] if drafted else None))
     return out
 
 
@@ -183,7 +201,8 @@ def nba():
         intl = bp.get("country") not in (None, "USA")
         out.append(player("NBA", a["id"], a["fullName"], abbr, a.get("jersey"), a.get("height"),
                           a.get("weight"), a.get("dateOfBirth"), d and d.get("year"),
-                          (a.get("college") or {}).get("name"), "Intl" if intl else "None"))
+                          (a.get("college") or {}).get("name"), "Intl" if intl else "None",
+                          pick=d and d.get("selection")))
     return out
 
 
@@ -199,7 +218,7 @@ def mlb():
     ids = [(tid, e["person"]["id"]) for tid, r in rosters for e in r]
     people = {}
     chunks = [ids[i:i + 50] for i in range(0, len(ids), 50)]
-    for res in pmap(lambda c: fetch("https://statsapi.mlb.com/api/v1/people?hydrate=awards,education&personIds="
+    for res in pmap(lambda c: fetch("https://statsapi.mlb.com/api/v1/people?hydrate=awards,education,draft&personIds="
                                     + ",".join(str(p) for _, p in c))["people"], chunks, 6):
         for p in res:
             people[p["id"]] = p
@@ -214,9 +233,11 @@ def mlb():
         cols = (p.get("education") or {}).get("colleges") or []
         allstar = any(a["id"] in ("ALAS", "NLAS") for a in p.get("awards", []))
         intl = p.get("birthCountry") not in (None, "USA")
+        signed = [d for d in p.get("drafts", []) if str(d.get("year")) == str(p.get("draftYear"))]
+        pick = signed[-1].get("pickNumber") if signed else None
         out.append(player("MLB", pid, p["fullName"], teams[tid], p.get("primaryNumber"), h, p.get("weight"),
                           p.get("birthDate"), p.get("draftYear"), cols[-1]["name"] if cols else None,
-                          "Intl" if intl else "None", allstar))
+                          "Intl" if intl else "None", allstar, pick))
     return out
 
 
@@ -244,7 +265,8 @@ def nhl():
         name = f"{p['firstName']['default']} {p['lastName']['default']}"
         d = land.get("draftDetails")
         out.append(player("NHL", p["id"], name, abbr, p.get("sweaterNumber"), p.get("heightInInches"),
-                          p.get("weightInPounds"), p.get("birthDate"), d and d.get("year"), college, no_col))
+                          p.get("weightInPounds"), p.get("birthDate"), d and d.get("year"), college, no_col,
+                          pick=d and d.get("overallPick")))
     return out
 
 
@@ -279,13 +301,13 @@ def main():
             if missing:
                 print(f"  {league}: {len(missing)} All-Star names not on an active roster "
                       f"(retired/FA/typo?): {', '.join(missing)}", file=sys.stderr)
-        missing_fields = sum(1 for p in ps if None in (p["height"], p["weight"], p["age"]))
+        missing_fields = sum(1 for p in ps if None in (p["height"], p["age"]))
         print(f"{league}: {len(ps)} players, {sum(p['allStar'] for p in ps)} all-stars, "
-              f"{missing_fields} with missing height/weight/age ({time.time() - t:.0f}s)")
+              f"{missing_fields} with missing height/age ({time.time() - t:.0f}s)")
         players += ps
 
     # drop players we can't render clues for
-    players = [p for p in players if None not in (p["height"], p["weight"], p["age"])]
+    players = [p for p in players if None not in (p["height"], p["age"])]
     others = sorted({p["college"] for p in players if p["conf"] == "Other"})
     print(f"{len(others)} colleges mapped to 'Other' conference (add to data/conferences.json if needed)")
 

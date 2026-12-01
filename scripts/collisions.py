@@ -16,7 +16,7 @@ from itertools import combinations
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLAYERS = os.path.join(ROOT, "web", "data", "players.json")
 OUT = os.path.join(ROOT, "web", "data", "collisions.json")
-CLUES = ("league", "jersey", "height", "weight", "age", "draft", "college", "state")
+CLUES = ("league", "jersey", "height", "pick", "age", "draft", "college", "state")
 
 MODES = {
     "easy": lambda p: p["allStar"] and p["league"] in ("NBA", "NFL"),

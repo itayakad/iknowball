@@ -1,25 +1,25 @@
 // Pure game logic (no DOM) — shared by the app and tests.
 
 export const MODES = {
-  easy:   { label: "Easy",   leagues: ["NBA", "NFL"],               stars: true,  guesses: 8 },
+  easy:   { label: "Easy",   leagues: ["NBA", "NFL"],               stars: true,  guesses: 6 },
   normal: { label: "Normal", leagues: ["NFL", "NBA", "MLB", "NHL"], stars: true,  guesses: 8 },
   hard:   { label: "Hard",   leagues: ["NFL", "NBA", "MLB", "NHL"], stars: false, guesses: 10 },
 };
 
-// "Close" thresholds for yellow. Height/weight scale with each league's spread (answer's league).
+// "Close" thresholds for yellow. Height and pick scale with the answer's league.
 export const CLOSE = {
   jersey: 2, age: 2, draft: 2,
   height: { NFL: 2, NBA: 3, MLB: 2, NHL: 2 },   // inches
-  weight: { NFL: 20, NBA: 15, MLB: 15, NHL: 10 }, // lbs
+  pick: { NFL: 10, NBA: 5, MLB: 15, NHL: 10 },     // overall draft pick #
 };
 
 export const NO_COLLEGE = new Set(["None", "Intl", "Juniors"]);
 
-// The daily rollover is the same for everyone: midnight US Eastern.
+// The puzzle rolls over at midnight in the player's own time zone.
 export const EPOCH = "2026-11-30"; // puzzle #1
 
 export function todayKey(now = new Date()) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now); // YYYY-MM-DD
+  return new Intl.DateTimeFormat("en-CA").format(now); // local YYYY-MM-DD
 }
 
 export function dayNumber(key) {
@@ -95,7 +95,6 @@ export function compare(g, a, adjacency) {
   out.push({ key: "league", label: "League", value: g.league, status: g.league === a.league ? "green" : "gray", arrow: null });
   out.push({ key: "jersey", label: "#", value: g.jersey ?? "—", ...numeric("jersey", g, a, CLOSE.jersey) });
   out.push({ key: "height", label: "Ht", value: fmtHeight(g.height), ...numeric("height", g, a, CLOSE.height[a.league]) });
-  out.push({ key: "weight", label: "Wt", value: g.weight, ...numeric("weight", g, a, CLOSE.weight[a.league]) });
   out.push({ key: "age", label: "Age", value: g.age, ...numeric("age", g, a, CLOSE.age) });
 
   // Draft: "Undrafted" (null) only matches itself.
@@ -104,10 +103,16 @@ export function compare(g, a, adjacency) {
   else draft = numeric("draft", g, a, CLOSE.draft);
   out.push({ key: "draft", label: "Draft", value: g.draft ?? "Undrafted", ...draft });
 
+  // Pick: overall selection #. Undrafted only matches undrafted. Arrow "up" = answer went later.
+  let pick;
+  if (g.pick == null || a.pick == null) pick = { status: g.pick === a.pick ? "green" : "gray", arrow: null };
+  else pick = numeric("pick", g, a, CLOSE.pick[a.league]);
+  out.push({ key: "pick", label: "Pick", value: g.pick == null ? "—" : `#${g.pick}`, ...pick });
+
   let col = "gray";
   if (g.college === a.college) col = "green";
   else if (g.conf && g.conf === a.conf && g.conf !== "Other") col = "yellow";
-  out.push({ key: "college", label: "College", value: g.college, sub: g.conf && g.conf !== "Other" ? g.conf : null, status: col, arrow: null });
+  out.push({ key: "college", label: "College", value: g.collegeAbbr || g.college, full: g.college, sub: g.conf && g.conf !== "Other" ? g.conf : null, status: col, arrow: null });
 
   let st = "gray";
   if (g.state === a.state) st = "green";

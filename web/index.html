@@ -20,7 +20,7 @@
     <button role="tab" data-mode="normal">Normal</button>
     <button role="tab" data-mode="hard">Hard</button>
   </nav>
-  <p class="mode-desc" id="modeDesc"></p>
+  <div class="bubbles" id="bubbles" role="img"></div>
 
   <main>
     <div class="search" id="searchWrap">
@@ -28,13 +28,13 @@
              placeholder="Type a player name…" aria-label="Guess a player" aria-autocomplete="list" aria-controls="suggestions">
       <ul id="suggestions" role="listbox"></ul>
     </div>
-    <p class="counter" id="counter"></p>
     <div class="result" id="result" hidden></div>
+    <p class="inf-bar" id="infBar" hidden>∞ Infinite mode · doesn't count toward stats · <button class="link" id="infExit">back to daily</button></p>
 
     <div class="board-wrap">
       <div class="board" id="board">
         <div class="row head">
-          <div>Player</div><div>League</div><div>#</div><div>Ht</div><div>Wt</div><div>Age</div><div>Draft</div><div>College</div><div>State</div>
+          <div>Player</div><div>League</div><div>#</div><div>Ht</div><div>Age</div><div>Draft</div><div>Pick</div><div>College</div><div>State</div>
         </div>
       </div>
     </div>
@@ -43,7 +43,7 @@
   <dialog id="helpDlg">
     <form method="dialog"><button class="close" aria-label="Close">×</button></form>
     <h2>How to play</h2>
-    <p>Guess today's mystery athlete. Each mode has its own daily answer, the same for everyone; it resets at midnight ET.</p>
+    <p>Guess today's mystery athlete. Each mode has its own daily answer, and a new one arrives at midnight your time.</p>
     <ul class="legend">
       <li><span class="tile green">✓</span> exact match</li>
       <li><span class="tile yellow">~</span> close (see below)</li>
@@ -54,13 +54,14 @@
       <tr><th>League</th><td>Exact only</td></tr>
       <tr><th>Jersey #</th><td>Yellow within ±2</td></tr>
       <tr><th>Height</th><td>Yellow within 2″ (NBA 3″)</td></tr>
-      <tr><th>Weight</th><td>Yellow within 10–20 lb, depending on the answer's league</td></tr>
       <tr><th>Age</th><td>Yellow within ±2 years</td></tr>
       <tr><th>Draft</th><td>Year drafted; yellow within ±2; or Undrafted</td></tr>
+      <tr><th>Pick</th><td>Overall draft pick #; yellow within 5 (NBA), 10 (NFL/NHL) or 15 (MLB); ↑ means the answer went later</td></tr>
       <tr><th>College</th><td>Yellow if same conference; also None / Intl / Juniors</td></tr>
       <tr><th>State</th><td>Team's state or province; yellow if it borders (incl. US–Canada)</td></tr>
     </table>
-    <p><b>Easy</b>: NBA + NFL stars (All-Star / Pro Bowl). <b>Normal</b>: stars from all four leagues. <b>Hard</b>: every active player, 10 guesses.</p>
+    <p><b>Easy</b>: NBA + NFL stars (All-Star / Pro Bowl). <b>Normal</b>: stars from all four leagues. <b>Hard</b>: every active player. You get 6 / 8 / 10 guesses.</p>
+    <p>Done with today's puzzle? Hit <b>Play Infinite</b> for unlimited random players. They don't count toward your stats.</p>
     <p class="fine">No position clue, on purpose.</p>
   </dialog>
 

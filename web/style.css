@@ -20,9 +20,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .modes { display: flex; gap: 4px; margin: 14px auto 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; max-width: 340px; }
 .modes button { flex: 1; border: 0; background: none; padding: 7px 0; border-radius: 999px; font-weight: 600; color: var(--muted); }
 .modes button[aria-selected="true"] { background: var(--accent); color: var(--bg); }
-.mode-desc { text-align: center; color: var(--muted); margin: 6px 0 14px; font-size: .9rem; }
+.bubbles { display: flex; justify-content: center; gap: 6px; margin: 10px 0 14px; }
+.bubble { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--gray); transition: background .25s, border-color .25s; }
+.bubble.used { background: var(--gray); }
+.bubble.win { background: var(--green); border-color: var(--green); }
 
-.search { position: relative; max-width: 480px; margin: 0 auto; }
+.search { position: relative; max-width: 480px; margin: 0 auto 18px; }
 #guess { width: 100%; padding: 13px 14px; font-size: 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); color: var(--text); outline: none; }
 #guess:focus { border-color: var(--accent); }
 #guess:disabled { opacity: .6; }
@@ -33,9 +36,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #suggestions li small { color: var(--muted); white-space: nowrap; }
 #suggestions li.active, #suggestions li:hover { background: var(--line); }
 #suggestions li.empty { color: var(--muted); cursor: default; }
-.counter { text-align: center; color: var(--muted); font-size: .85rem; margin: 8px 0; min-height: 1.2em; }
 
-.result { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 480px; margin: 0 auto 12px;
+.result { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; max-width: 480px; margin: 0 auto 18px;
   padding: 12px 14px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
 .result.win { border-color: var(--green); }
 .result.loss { border-color: var(--gray); }
@@ -99,3 +101,8 @@ dialog h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em;
   padding: 8px 14px; border-radius: var(--radius); font-weight: 600; opacity: 0; pointer-events: none; transition: .2s; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .result[hidden] { display: none; }
+.result .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.ghost { border: 1px solid var(--line); border-radius: var(--radius); background: none; font-weight: 600; padding: 8px 16px; }
+.inf-bar { text-align: center; color: var(--muted); font-size: .82rem; margin: -8px 0 14px; }
+.inf-bar[hidden] { display: none; }
+.link { border: 0; background: none; padding: 0; color: var(--text); text-decoration: underline; font-size: inherit; }

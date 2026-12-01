@@ -46,23 +46,25 @@ test("hard excludes collisions from answers", () => {
   assert.ok(!ap.some((p) => p.id === victim.id));
 });
 
-const base = { id: "a", name: "A", league: "NBA", team: "LAL", jersey: 23, height: 81, weight: 250, age: 30,
-  draft: 2015, college: "Kentucky", conf: "SEC", state: "CA" };
+const base = { id: "a", name: "A", league: "NBA", team: "LAL", jersey: 23, height: 81, age: 30,
+  draft: 2015, pick: 20, college: "Kentucky", conf: "SEC", state: "CA" };
 const st = (g, a = base) => Object.fromEntries(compare(g, a, adj).map((c) => [c.key, [c.status, c.arrow]]));
 
 test("compare: exact match is all green", () => {
   assert.ok(Object.values(st(base)).every(([s]) => s === "green"));
 });
 test("compare: numeric yellow + arrows", () => {
-  const r = st({ ...base, jersey: 21, height: 78, weight: 270, age: 33, draft: 2017 });
+  const r = st({ ...base, jersey: 21, height: 78, pick: 26, age: 33, draft: 2017 });
   assert.deepEqual(r.jersey, ["yellow", "up"]);
   assert.deepEqual(r.height, ["yellow", "up"]); // NBA ±3
-  assert.deepEqual(r.weight, ["gray", "down"]);  // NBA ±15
+  assert.deepEqual(r.pick, ["gray", "down"]);    // NBA ±5
   assert.deepEqual(r.age, ["gray", "down"]);
   assert.deepEqual(r.draft, ["yellow", "down"]);
 });
 test("compare: undrafted, conference, neighbors incl. Canada", () => {
   assert.deepEqual(st({ ...base, draft: null }).draft, ["gray", null]);
+  assert.deepEqual(st({ ...base, pick: null }).pick, ["gray", null]);
+  assert.deepEqual(st({ ...base, pick: 18 }).pick, ["yellow", "up"]);
   assert.deepEqual(st({ ...base, draft: null }, { ...base, draft: null }).draft, ["green", null]);
   assert.equal(st({ ...base, college: "Florida" }).college[0], "yellow");
   assert.equal(st({ ...base, college: "X", conf: "Other" }, { ...base, college: "Y", conf: "Other" }).college[0], "gray");
